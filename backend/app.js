@@ -11,9 +11,30 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
 // Allow the URL(s) in CLIENT_URL plus any localhost port, so Vite moving to 5174/5175 never breaks login
-const allowed = (process.env.CLIENT_URL || 'http://localhost:5173').split(',');
-const localDev = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
-app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowed.includes(origin) || localDev.test(origin)) }));
+const allowed = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map(url => url.trim().replace(/\/$/, ''));
+
+const localDev = /^http:\/\/(localhost|127.0.0.1):\d+$/;
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (
+      !origin ||
+      allowed.includes(origin.replace(/\/$/, '')) ||
+      localDev.test(origin)
+    ) {
+      return callback(null, true);
+    }
+
+    console.log('Blocked by CORS:', origin);
+    return callback(new Error('Not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+
 app.use(express.json({ limit: '400kb' }));
 app.use(sanitize);
 // health check for the hosting platform (not rate limited)
