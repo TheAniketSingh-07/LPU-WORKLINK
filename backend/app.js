@@ -41,7 +41,7 @@ app.use(sanitize);
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 1500 }));
 app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 }));
-app.use('/api', routes);
+app.use('/api', ...routes);
 app.use(notFound);
 app.use(errorHandler);
 export default app;
